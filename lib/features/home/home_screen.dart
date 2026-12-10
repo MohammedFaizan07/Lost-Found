@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 
+import '../reports/report_found_screen.dart';
+import '../reports/report_lost_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -169,28 +172,49 @@ class HomeScreen extends StatelessWidget {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                   sliver: SliverToBoxAdapter(
-                    child: const Row(
+                    child: Row(
                       children: [
                         Expanded(
-                          child: _QuickAction(
-                            icon: Icons.search_rounded,
-                            label: 'Report Lost',
-                            selected: true,
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ReportLostScreen(),
+                                ),
+                              );
+                            },
+                            child: const _QuickAction(
+                              icon: Icons.search_rounded,
+                              label: 'Report Lost',
+                              selected: true,
+                            ),
                           ),
                         ),
                         Expanded(
-                          child: _QuickAction(
-                            icon: Icons.camera_alt_outlined,
-                            label: 'Report Found',
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const ReportFoundScreen(),
+                                ),
+                              );
+                            },
+                            child: const _QuickAction(
+                              icon: Icons.camera_alt_outlined,
+                              label: 'Report Found',
+                            ),
                           ),
                         ),
-                        Expanded(
+                        const Expanded(
                           child: _QuickAction(
                             icon: Icons.qr_code_2_rounded,
                             label: 'QR Tags',
                           ),
                         ),
-                        Expanded(
+                        const Expanded(
                           child: _QuickAction(
                             icon: Icons.verified_outlined,
                             label: 'Status Update',
@@ -607,24 +631,32 @@ class _BottomNavigation extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  _NavigationItem(
+                  const _NavigationItem(
                     icon: Icons.home_rounded,
                     label: 'Home',
                     selected: true,
                   ),
-                  _NavigationItem(icon: Icons.search, label: 'Explore'),
+                  const _NavigationItem(icon: Icons.search, label: 'Explore'),
                   _NavigationItem(
                     icon: Icons.add_rounded,
                     label: 'Report',
                     isAction: true,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ReportLostScreen(),
+                        ),
+                      );
+                    },
                   ),
-                  _NavigationItem(
+                  const _NavigationItem(
                     icon: Icons.person_outline,
                     label: 'Messages',
                   ),
-                  _NavigationItem(
+                  const _NavigationItem(
                     icon: Icons.chat_bubble_outline_rounded,
                     label: 'Profile',
                   ),
@@ -644,67 +676,74 @@ class _NavigationItem extends StatelessWidget {
     required this.label,
     this.selected = false,
     this.isAction = false,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
   final bool isAction;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Semantics(
-        label: label,
-        selected: selected,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CustomPaint(
-              foregroundPainter: selected ? const _SelectedArcPainter() : null,
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: isAction
-                      ? HomeScreen._yellow
-                      : const Color(0xFFFAFAF8),
-                  shape: BoxShape.circle,
-                  boxShadow: selected || isAction
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x1F172033),
-                            blurRadius: 8,
-                            offset: Offset(0, 3),
-                          ),
-                        ]
-                      : null,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Semantics(
+          label: label,
+          selected: selected,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CustomPaint(
+                foregroundPainter: selected
+                    ? const _SelectedArcPainter()
+                    : null,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: isAction
+                        ? HomeScreen._yellow
+                        : const Color(0xFFFAFAF8),
+                    shape: BoxShape.circle,
+                    boxShadow: selected || isAction
+                        ? const [
+                            BoxShadow(
+                              color: Color(0x1F172033),
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: isAction ? 28 : 23,
+                    color: isAction
+                        ? HomeScreen._ink
+                        : selected
+                        ? const Color(0xFFFFB000)
+                        : const Color(0xFF8A8D96),
+                  ),
                 ),
-                child: Icon(
-                  icon,
-                  size: isAction ? 28 : 23,
-                  color: isAction
-                      ? HomeScreen._ink
-                      : selected
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected
                       ? const Color(0xFFFFB000)
                       : const Color(0xFF8A8D96),
+                  fontSize: 9,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: selected
-                    ? const Color(0xFFFFB000)
-                    : const Color(0xFF8A8D96),
-                fontSize: 9,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
