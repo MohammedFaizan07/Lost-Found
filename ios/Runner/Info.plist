@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of the item you are reporting.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo of the item you are reporting.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Lost And Found</string>
 	<key>CFBundleExecutable</key>

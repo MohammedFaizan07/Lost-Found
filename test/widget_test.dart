@@ -5,13 +5,70 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lost_and_found/main.dart';
-import 'package:lost_and_found/features/reports/report_lost_screen.dart';
+import 'package:lost_and_found/features/reports/item_details_screen.dart';
+import 'package:lost_and_found/features/reports/report_screen.dart';
+import 'package:lost_and_found/shared/models/item_report.dart';
 
 void main() {
+  testWidgets('Explore opens My Reports and filters by type', (tester) async {
+    await tester.pumpWidget(const LostandFound());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('My Reports'), findsOneWidget);
+    expect(find.text('Black Wallet'), findsOneWidget);
+    expect(find.text('Boat Headphones'), findsOneWidget);
+    expect(find.text('College ID Card'), findsOneWidget);
+
+    await tester.tap(find.text('Found').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Boat Headphones'), findsOneWidget);
+    expect(find.text('Black Wallet'), findsNothing);
+    expect(find.text('Recovered'), findsOneWidget);
+
+    await tester.tap(find.text('Lost').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Black Wallet'), findsOneWidget);
+    expect(find.text('Boat Headphones'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Item details show lost and found items', (tester) async {
+    for (final type in ['Lost', 'Found']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ItemDetailsScreen(
+            item: ItemReport(
+              itemName: 'Black Wallet',
+              category: 'Wallets and Purses',
+              description: 'Leather wallet with a red stripe',
+              location: 'College Campus',
+              date: '10/12/2026',
+              reportType: type,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Black Wallet'), findsOneWidget);
+      expect(find.text(type.toUpperCase()), findsOneWidget);
+      expect(find.text('$type at'), findsOneWidget);
+      expect(find.text('College Campus'), findsOneWidget);
+      expect(find.text('10/12/2026'), findsOneWidget);
+      expect(find.text('Leather wallet with a red stripe'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('Home screen renders key actions', (WidgetTester tester) async {
     await tester.pumpWidget(const LostandFound());
 
@@ -98,7 +155,9 @@ void main() {
   });
 
   testWidgets('Report form validates and accepts item details', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ReportLostScreen()));
+    await tester.pumpWidget(
+      const MaterialApp(home: ReportScreen(type: ReportType.lost)),
+    );
     await tester.pumpAndSettle();
 
     final submit = find.text('Submit Lost Report');
@@ -220,12 +279,58 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: ReportLostScreen()));
+    await tester.pumpWidget(
+      const MaterialApp(home: ReportScreen(type: ReportType.lost)),
+    );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Submit Lost Report'));
     await tester.pumpAndSettle();
 
     expect(find.text('Submit Lost Report'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Photo can be added, changed source, and removed', (
+    tester,
+  ) async {
+    final sources = <ImageSource>[];
+    final pixel = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportScreen(
+          type: ReportType.found,
+          pickImage: (source) async {
+            sources.add(source);
+            return XFile.fromData(pixel, name: 'item.png');
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add a photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Take a Photo'), findsOneWidget);
+    expect(find.text('Choose from Gallery'), findsOneWidget);
+
+    await tester.tap(find.text('Choose from Gallery'));
+    await tester.pumpAndSettle();
+    expect(sources, [ImageSource.gallery]);
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.text('Add a photo'), findsNothing);
+
+    await tester.tap(find.text('Change photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take a Photo'));
+    await tester.pumpAndSettle();
+    expect(sources, [ImageSource.gallery, ImageSource.camera]);
+
+    await tester.tap(find.byTooltip('Remove photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add a photo'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

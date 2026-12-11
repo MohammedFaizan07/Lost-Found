@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/category_dropdown.dart';
@@ -6,9 +9,12 @@ import '../../core/widgets/custom_text_field.dart';
 enum ReportType { lost, found }
 
 class ReportScreen extends StatefulWidget {
-  const ReportScreen({super.key, required this.type});
+  const ReportScreen({super.key, required this.type, this.pickImage});
 
   final ReportType type;
+
+  /// Overrides how a photo is picked; defaults to the device camera/gallery.
+  final Future<XFile?> Function(ImageSource source)? pickImage;
 
   @override
   State<ReportScreen> createState() => _ReportScreenState();
@@ -35,6 +41,88 @@ class _ReportScreenState extends State<ReportScreen> {
   String? selectedCategory;
 
   DateTime? selectedDate;
+
+  Uint8List? _photoBytes;
+
+  Future<void> _pickPhoto(ImageSource source) async {
+    try {
+      final image =
+          await (widget.pickImage?.call(source) ??
+              ImagePicker().pickImage(
+                source: source,
+                maxWidth: 1600,
+                imageQuality: 85,
+              ));
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (!mounted) return;
+      setState(() => _photoBytes = bytes);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not access the camera or gallery')),
+      );
+    }
+  }
+
+  void _showPhotoOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        Widget option(IconData icon, String label, VoidCallback onTap) {
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+            leading: CircleAvatar(
+              backgroundColor: const Color(0xFFFFF3CE),
+              child: Icon(icon, color: _ink),
+            ),
+            title: Text(
+              label,
+              style: const TextStyle(color: _ink, fontWeight: FontWeight.w700),
+            ),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              onTap();
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDADBDF),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                option(
+                  Icons.photo_camera_outlined,
+                  'Take a Photo',
+                  () => _pickPhoto(ImageSource.camera),
+                ),
+                option(
+                  Icons.photo_library_outlined,
+                  'Choose from Gallery',
+                  () => _pickPhoto(ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   // Available categories
   final List<String> categories = [
@@ -203,6 +291,12 @@ class _ReportScreenState extends State<ReportScreen> {
                             ),
                           ),
                           const SizedBox(height: 18),
+                          _PhotoPicker(
+                            photoBytes: _photoBytes,
+                            onTap: _showPhotoOptions,
+                            onRemove: () => setState(() => _photoBytes = null),
+                          ),
+                          const SizedBox(height: 14),
                           CustomTextField(
                             controller: _itemNameController,
                             label: 'Item Name',
@@ -291,6 +385,125 @@ class _ReportScreenState extends State<ReportScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PhotoPicker extends StatelessWidget {
+  const _PhotoPicker({
+    required this.photoBytes,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  final Uint8List? photoBytes;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  static const _ink = Color(0xFF172033);
+  static const _yellow = Color(0xFFFFC229);
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = photoBytes;
+    if (bytes == null) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFAEB),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFFFDF85), width: 1.5),
+          ),
+          child: const Column(
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: _yellow,
+                child: Icon(Icons.add_a_photo_outlined, color: _ink),
+              ),
+              SizedBox(height: 12),
+              Text(
+                'Add a photo',
+                style: TextStyle(
+                  color: _ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'Optional · helps others recognise the item',
+                style: TextStyle(color: Color(0xFF858994), fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Stack(
+        children: [
+          Image.memory(
+            bytes,
+            width: double.infinity,
+            height: 200,
+            fit: BoxFit.cover,
+          ),
+          Positioned(
+            top: 10,
+            right: 10,
+            child: Tooltip(
+              message: 'Remove photo',
+              child: GestureDetector(
+                onTap: onRemove,
+                child: const CircleAvatar(
+                  radius: 16,
+                  backgroundColor: Colors.white,
+                  child: Icon(Icons.close_rounded, size: 18, color: _ink),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 10,
+            bottom: 10,
+            child: GestureDetector(
+              onTap: onTap,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.edit_outlined, size: 16, color: _ink),
+                    SizedBox(width: 6),
+                    Text(
+                      'Change photo',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

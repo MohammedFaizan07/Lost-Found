@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:lost_and_found/features/reports/my_reports_screen.dart';
+
 import '../reports/report_found_screen.dart';
 import '../reports/report_lost_screen.dart';
 
@@ -638,7 +640,19 @@ class _BottomNavigation extends StatelessWidget {
                     label: 'Home',
                     selected: true,
                   ),
-                  const _NavigationItem(icon: Icons.search, label: 'Explore'),
+                  _NavigationItem(
+                    icon: Icons.search,
+                    label: 'Explore',
+                    isAction: true,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const MyReportsScreen(),
+                        ),
+                      );
+                    },
+                  ),
                   _NavigationItem(
                     icon: Icons.add_rounded,
                     label: 'Report',
